@@ -156,7 +156,7 @@ $('bootsup').onclick=()=>{if(cash<bootsPrice)return;cash-=bootsPrice;walkSpeed+=
 
 function spawnBits(pos){for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.07+Math.random()*.06,0),pileMaterials[Math.floor(Math.random()*pileMaterials.length)]);m.position.copy(pos);scene.add(m);particles.push({mesh:m,life:.55,vel:new THREE.Vector3((Math.random()-.5)*2,1+Math.random()*2,(Math.random()-.5)*2)})}}
 let collectCooldown=0;
-function collect(dt){if(!collecting||!locked||bag>=capacity||collectCooldown>0)return;raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(piles.filter(p=>p.visible),true);if(!hits.length)return;let obj=hits[0].object;while(obj.parent&&!piles.includes(obj.parent))obj=obj.parent;if(!piles.includes(obj))return;
+function collect(dt){if(!collecting||!locked||bag>=capacity||collectCooldown>0)return;raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(piles.filter(p=>p.visible),true);if(!hits.length)return;let obj=hits[0].object;while(obj.parent&&!piles.includes(obj))obj=obj.parent;if(!piles.includes(obj))return;
  const pile=obj,amount=Math.min(toolPower,capacity-bag);bag+=amount;const d=pile.userData;d.remaining-=.085*toolPower;
  spawnBits(hits[0].point);pile.scale.setScalar(Math.max(.08,d.remaining));collectCooldown=.19;
  if(d.remaining<=0){pile.visible=false;toast('PILE CLEARED  •  KEEP DIGGING')}
