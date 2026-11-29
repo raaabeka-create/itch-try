@@ -1,45 +1,174 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EVERY LAST SCRAP</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>EVERY LAST SCRAP</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#dce5d2;color:#24332c;font:14px system-ui}header{height:62px;background:#24332c;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 18px}h1{font-size:17px;letter-spacing:2px;margin:0}.stats{display:flex;gap:8px}.stats b{background:#3d5047;padding:8px 12px;border-radius:9px}main{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;padding:12px;height:calc(100vh - 112px)}canvas{width:100%;height:100%;display:block;background:#b9cba7;border:5px solid #fffdf4;border-radius:18px}.stage{position:relative;min-height:0}.tag{position:absolute;top:12px;left:12px;background:#fffdf0;padding:8px 12px;border-radius:9px;font-weight:900}.panel{background:#fffdf5;border-radius:16px;padding:14px;margin-bottom:10px}.panel h2{font-size:11px;letter-spacing:1.5px;margin:0 0 10px}.panel p{font-size:12px;line-height:1.5}.dark{background:#25362f;color:#fff}.dark h2{color:#d7f36b}button{width:100%;border:0;border-radius:9px;background:#e9eedc;padding:10px;margin:4px 0;text-align:left;font-weight:800;color:#28372f;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.primary{background:#d7f36b}.small{font-size:10px;color:#718078}.toast{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#24332c;color:#fff;padding:10px 15px;border-radius:10px;opacity:0;pointer-events:none}.toast.show{opacity:1}footer{height:50px;background:#fffdf5;display:flex;align-items:center;justify-content:center;color:#69786d;font-size:12px;gap:22px}@media(max-width:760px){main{grid-template-columns:1fr;grid-template-rows:minmax(280px,55vh) auto;height:auto;overflow:auto}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.panel{margin:0}body{overflow:auto}canvas{min-height:280px}header{padding:0 10px}h1{font-size:12px}.stats b{font-size:11px;padding:7px}}
-</style></head><body>
-<header><h1>♻ EVERY LAST SCRAP</h1><div class="stats"><b id="cash">$0</b><b id="bag">0 / 8</b><b id="yard">LOT 1</b></div></header>
-<main><section class="stage"><canvas id="c"></canvas><div class="tag">SALVAGE YARD · DAY 01</div><div class="toast" id="toast"></div></section><aside class="side">
-<div class="panel dark"><h2>TODAY'S CONTRACT</h2><p>Collect 12 pieces of scrap, sell your haul and turn this forgotten yard into a thriving salvage business.</p><div id="progress">0 / 12 collected</div></div>
-<div class="panel"><h2>BACKPACK</h2><div id="items">Your bag is empty.</div><button class="primary" id="sell">SELL ALL SCRAP</button><div class="small">Or stand near the yellow recycler and press E.</div></div>
-<div class="panel"><h2>WORKSHOP UPGRADES</h2><button id="bagup">🎒 Bigger backpack · $45</button><button id="speedup">👟 Quick boots · $60</button><button id="detector">📡 Scrap detector · $90</button><div class="small">The detector reveals a hidden cache.</div></div>
-<div class="panel"><h2>YARD EXPANSION</h2><div id="lock">North lot: LOCKED</div><button id="unlock">🔓 Unlock north lot · $180</button><div class="small">New land contains better salvage.</div></div>
-</aside></main><footer>WASD / ARROWS: MOVE · SHIFT: SPRINT · E: COLLECT / INTERACT · CLICK SCRAP TO COLLECT</footer>
-<script>
-(()=>{const c=document.querySelector('#c'),g=c.getContext('2d'),$=id=>document.getElementById(id),W=18,H=14,TW=48,TH=26;
-const types=[['🥫','Tin can',5],['🍾','Glass bottle',8],['〰️','Copper wire',12],['⚙️','Old gear',18],['🔋','Battery',24],['🧩','Vintage part',35],['💎','Rare crystal',75]];
-let s={x:4,y:6,cash:0,bag:[],cap:8,speed:2.6,bl:1,sl:1,det:false,open:false,got:0,cache:false,keys:{},items:[]};
-const spots=[[2,2],[4,3],[7,2],[9,4],[12,2],[15,3],[3,8],[6,10],[9,8],[12,7],[15,11],[5,5],[10,11],[2,11],[7,6],[13,5],[16,7],[5,12],[11,3],[14,9],[8,12],[16,12]];
-spots.forEach((p,i)=>s.items.push({x:p[0],y:p[1],k:i%6,t:false}));
-try{let d=JSON.parse(localStorage.els||'null');if(d){Object.assign(s,d);s.keys={};}}catch(e){}
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),1900)}
-function save(){let d={...s,keys:{}};localStorage.els=JSON.stringify(d)}
-function update(){ $('cash').textContent='$'+s.cash;$('bag').textContent=s.bag.length+' / '+s.cap;$('yard').textContent=s.open?'LOT 1 + 2':'LOT 1';$('progress').textContent=Math.min(s.got,12)+' / 12 collected';$('items').innerHTML=s.bag.length?types.map((t,i)=>{let n=s.bag.filter(x=>x===i).length;return n?'<div>'+t[0]+' '+t[1]+' × '+n+'</div>':''}).join(''):'Your bag is empty.';$('bagup').textContent='🎒 Bigger backpack · $'+(45+(s.bl-1)*45);$('speedup').textContent='👟 Quick boots · $'+(60+(s.sl-1)*55);$('detector').textContent=s.det?'📡 Detector ACTIVE':'📡 Scrap detector · $90';$('lock').textContent='North lot: '+(s.open?'OPEN':'LOCKED');$('unlock').disabled=s.open||s.cash<180;$('bagup').disabled=s.cash<45+(s.bl-1)*45;$('speedup').disabled=s.cash<60+(s.sl-1)*55;$('detector').disabled=s.det||s.cash<90;}
-function sell(){if(!s.bag.length)return toast('Your backpack is empty.');let val=s.bag.reduce((a,k)=>a+types[k][2],0),n=s.bag.length;s.cash+=val;s.bag=[];toast('SOLD '+n+' ITEMS FOR $'+val+'!');update();save()}
-function interact(){let p={x:s.x,y:s.y},it=s.items.find(i=>!i.t&&dist(p,i)<1.25);if(it){if(s.bag.length>=s.cap)return toast('Backpack full. Sell your haul!');it.t=true;s.bag.push(it.k);s.got++;toast(types[it.k][1].toUpperCase()+' COLLECTED · $'+types[it.k][2]+' VALUE');update();save();return}
-if(dist(p,{x:1.8,y:1.6})<1.7)return sell();
-if(!s.cache&&dist(p,{x:14.5,y:10.5})<1.1){s.cache=true;s.cash+=125;s.bag.push(6);toast('HIDDEN CACHE! +$125 AND A RARE CRYSTAL');update();save();return}toast('Move closer to scrap or the recycler.')}
-function buy(k){if(k==='bag'){let cost=45+(s.bl-1)*45;if(s.cash<cost)return;s.cash-=cost;s.cap+=4;s.bl++;toast('BACKPACK +4 SLOTS')}if(k==='speed'){let cost=60+(s.sl-1)*55;if(s.cash<cost)return;s.cash-=cost;s.speed+=.55;s.sl++;toast('QUICK BOOTS UPGRADED')}if(k==='det'&&!s.det&&s.cash>=90){s.cash-=90;s.det=true;toast('DETECTOR ONLINE · CACHE PING ACTIVE')}update();save()}
-$('sell').onclick=sell;$('bagup').onclick=()=>buy('bag');$('speedup').onclick=()=>buy('speed');$('detector').onclick=()=>buy('det');$('unlock').onclick=()=>{if(!s.open&&s.cash>=180){s.cash-=180;s.open=true;[[16,2,4],[15,4,5],[17,9,3],[14,12,6]].forEach(p=>s.items.push({x:p[0],y:p[1],k:p[2],t:false}));toast('NORTH LOT UNLOCKED!');update();save()}};
-function size(){let r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);c.width=r.width*d;c.height=r.height*d;g.setTransform(d,0,0,d,0,0)}new ResizeObserver(size).observe(c);size();
-function pt(x,y){return{x:c.clientWidth/2+(x-y)*TW/2,y:c.clientHeight*.16+(x+y)*TH/2}}
-function diamond(x,y,w,h,col){g.fillStyle=col;g.beginPath();g.moveTo(x,y-h/2);g.lineTo(x+w/2,y);g.lineTo(x,y+h/2);g.lineTo(x-w/2,y);g.closePath();g.fill()}
-function box(x,y,scale=1){let p=pt(x,y);g.save();g.translate(p.x,p.y);g.scale(scale,scale);diamond(0,-12,32,18,'#b77c47');g.fillStyle='#8e5b37';g.fillRect(-16,-12,16,22);g.fillStyle='#a66a3d';g.fillRect(0,-3,16,13);g.restore()}
-function draw(t){let w=c.clientWidth,h=c.clientHeight;g.fillStyle='#b9cda8';g.fillRect(0,0,w,h);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let p=pt(x,y);diamond(p.x,p.y,TW,TH,(x+y)%2?'#b9c99f':'#c1d0a9')}
-box(1.8,1.6,1.3);let rp=pt(1.8,1.6);g.fillStyle='#f4db60';g.fillRect(rp.x-17,rp.y-33,34,17);g.fillStyle='#27332f';g.font='bold 9px system-ui';g.textAlign='center';g.fillText('SELL',rp.x,rp.y-21);box(4,2,.9);box(11,4,.8);box(8,10,.9);
-if(!s.open){let p=pt(16,2);g.fillStyle='#68553f';g.fillRect(p.x-20,p.y-42,5,42);g.fillRect(p.x+15,p.y-42,5,42);g.fillRect(p.x-20,p.y-42,40,5);g.fillStyle='#f5d85e';g.fillText('LOCKED',p.x,p.y-48)}
-s.items.slice().sort((a,b)=>a.x+a.y-b.x-b.y).forEach(i=>{if(i.t)return;let p=pt(i.x,i.y);g.font='20px system-ui';g.textAlign='center';g.fillText(types[i.k][0],p.x,p.y-6+Math.sin(t/300+i.x)*2)});
-if(!s.cache){let p=pt(14.5,10.5);if(s.det){g.strokeStyle='#ffe36a';g.lineWidth=3;g.beginPath();g.arc(p.x,p.y-6,10+Math.sin(t/100)*4,0,7);g.stroke();g.fillStyle='#fff';g.font='bold 9px system-ui';g.fillText('CACHE',p.x,p.y-24)}else{g.fillStyle='#9cac80';g.beginPath();g.ellipse(p.x,p.y,12,5,0,0,7);g.fill()}}
-let p=pt(s.x,s.y);g.fillStyle='#34463d66';g.beginPath();g.ellipse(p.x,p.y+5,12,5,0,0,7);g.fill();g.fillStyle='#e7ad78';g.beginPath();g.arc(p.x,p.y-18,7,0,7);g.fill();g.fillStyle='#e46e4e';g.fillRect(p.x-8,p.y-12,16,16);g.fillStyle='#283a33';g.fillRect(p.x-8,p.y+3,6,7);g.fillRect(p.x+2,p.y+3,6,7)}
-let last=0;function loop(t){let dt=Math.min((t-last)/1000||0,.05);last=t;let dx=0,dy=0,k=s.keys;if(k.w||k.ArrowUp)dy--;if(k.s||k.ArrowDown)dy++;if(k.a||k.ArrowLeft)dx--;if(k.d||k.ArrowRight)dx++;if(dx||dy){let l=Math.hypot(dx,dy),v=s.speed*(k.Shift?1.5:1)*dt;s.x=clamp(s.x+dx/l*v,.5,W-.5);s.y=clamp(s.y+dy/l*v,.5,H-.5)}draw(t);requestAnimationFrame(loop)}
-addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;s.keys[k]=true;if(k==='e'&&!e.repeat)interact();if(k.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;s.keys[k]=false});addEventListener('blur',()=>s.keys={});
-c.addEventListener('click',e=>{let r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,near=null,best=40;s.items.forEach(i=>{if(i.t)return;let p=pt(i.x,i.y),d=Math.hypot(p.x-x,p.y-y);if(d<best){near=i;best=d}});if(near){s.x=near.x;s.y=near.y;interact()}});
-update();requestAnimationFrame(loop);
-})();
-</script></body></html>
+:root{--ink:#28332d;--cream:#f4edda;--gold:#f4bd4f;--green:#688b56}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c8d6d1;color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.topbar{position:absolute;top:14px;left:14px;display:flex;gap:9px;align-items:stretch}
+.panel{background:rgba(250,246,230,.94);border:2px solid rgba(54,66,53,.18);border-radius:13px;padding:10px 13px;box-shadow:0 4px 0 rgba(35,47,37,.12);backdrop-filter:blur(5px)}
+.brand{font-weight:1000;letter-spacing:1.5px;font-size:14px}.sub{font-size:10px;opacity:.65;font-weight:800;letter-spacing:1px}
+.stat{min-width:108px}.stat b{display:block;font-size:19px;line-height:1.1}.stat small{font-size:10px;font-weight:900;letter-spacing:1px;opacity:.65}
+#bagbar{position:absolute;top:14px;right:14px;width:190px}.bar{height:9px;border-radius:9px;background:#d8d1bd;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:#d69b38;transition:width .15s}
+#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;box-shadow:0 1px 4px #28332d}
+#hint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 16px;text-align:center;font-weight:800;font-size:13px;white-space:nowrap}
+#hint kbd{background:#303c32;color:#fff;padding:3px 7px;border-radius:5px;margin:0 3px}
+#toast{position:absolute;top:100px;left:50%;transform:translateX(-50%);font-weight:900;font-size:15px;background:#29372e;color:#fff;padding:10px 17px;border-radius:10px;opacity:0;transition:opacity .2s}
+#toast.show{opacity:1}
+#shop{position:absolute;right:14px;top:112px;width:190px;pointer-events:auto}
+#shop h3{margin:0 0 8px;font-size:12px;letter-spacing:1px}
+.shopbtn{width:100%;border:0;border-radius:8px;background:#e7dfc8;color:#29372e;padding:9px;margin-top:6px;text-align:left;font:800 11px system-ui;cursor:pointer}
+.shopbtn:hover{background:#f4bd4f}.shopbtn span{float:right;color:#97671c}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(145deg,rgba(33,47,39,.62),rgba(33,47,39,.82));z-index:5;padding:20px}
+#card{width:min(520px,94vw);background:#f4edda;border-radius:20px;padding:30px 32px;box-shadow:0 18px 60px #17251d80;text-align:center;border:3px solid #fff6}
+#card .eyebrow{font-weight:1000;letter-spacing:3px;color:#a16b1e;font-size:11px}
+#card h1{font-size:clamp(32px,7vw,52px);line-height:.95;margin:12px 0;color:#29372e;letter-spacing:-2px}
+#card p{color:#596455;line-height:1.6;font-size:14px}
+#play{border:0;background:#e6a83b;color:#2e352a;padding:14px 28px;border-radius:10px;font-weight:1000;font-size:15px;cursor:pointer;box-shadow:0 4px 0 #b77d25}
+#play:hover{transform:translateY(-1px)}.controls{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:18px 0;font-size:11px;font-weight:800;color:#697363}
+#mobile{display:none;position:fixed;bottom:18px;left:18px;right:18px;justify-content:space-between;pointer-events:none}
+#mobile button{pointer-events:auto;border:2px solid #fff8;background:#28382dcc;color:white;border-radius:50%;width:58px;height:58px;font-weight:900}
+@media(max-width:650px){.topbar{gap:5px;top:7px;left:7px}.panel{padding:8px}.stat{min-width:76px}.stat b{font-size:15px}.brand{font-size:11px}#bagbar{top:65px;left:7px;right:auto;width:155px}#shop{top:auto;bottom:12px;right:8px;width:145px}#shop .panel{padding:8px}#hint{bottom:84px;font-size:11px}#mobile{display:flex}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="topbar">
+  <div class="panel"><div class="brand">EVERY LAST SCRAP</div><div class="sub">THE YARD IS YOURS</div></div>
+  <div class="panel stat"><small>CASH</small><b id="cash">$0</b></div>
+  <div class="panel stat"><small>SCRAP SOLD</small><b id="sold">0 kg</b></div>
+ </div>
+ <div class="panel" id="bagbar"><small><b>BACKPACK</b> <span id="bagtext">0 / 20 kg</span></small><div class="bar"><i id="bagfill"></i></div></div>
+ <div id="crosshair"></div><div id="toast"></div>
+ <div id="shop" class="panel"><h3>YARD UPGRADES</h3>
+  <button class="shopbtn" id="bagup">Bigger backpack <span id="bagprice">$80</span></button>
+  <button class="shopbtn" id="toolup">Better tool <span id="toolprice">$120</span></button>
+  <button class="shopbtn" id="bootsup">Work boots <span id="bootsprice">$100</span></button>
+ </div>
+ <div id="hint" class="panel">WASD MOVE <kbd>SHIFT</kbd> SPRINT · HOLD <kbd>CLICK</kbd> TO COLLECT · <kbd>E</kbd> SELL AT THE SCALE</div>
+</div>
+<div id="mobile"><button id="mleft">◀</button><button id="mcollect">COLLECT</button><button id="mright">▶</button></div>
+<div id="overlay"><div id="card">
+ <div class="eyebrow">A LITTLE YARD. A LOT OF POTENTIAL.</div>
+ <h1>EVERY LAST<br>SCRAP.</h1>
+ <p>Pick the yard clean, turn forgotten junk into cash, and build your way up. Every pile has something worth finding.</p>
+ <div class="controls"><span>WASD — MOVE</span><span>MOUSE — LOOK</span><span>CLICK — COLLECT</span><span>E — SELL</span></div>
+ <button id="play">CLOCK IN →</button>
+ <p style="font-size:10px;margin-bottom:0">Best played on desktop · Progress saves automatically</p>
+ </div></div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xb9d1d1);
+scene.fog=new THREE.Fog(0xb9d1d1,28,86);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,140);
+camera.position.set(0,1.7,9);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe6f2ed,0x9b8059,2.1));
+const sun=new THREE.DirectionalLight(0xffedc7,2.7);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-32;sun.shadow.camera.right=32;sun.shadow.camera.top=32;sun.shadow.camera.bottom=-32;scene.add(sun);
+
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const sand=mat(0xc6ad7c),sand2=mat(0xb99b69),dark=mat(0x454c43),metal=mat(0x8d9993,.65),rust=mat(0xa75d38),yellow=mat(0xe6b54c),blue=mat(0x4c8491),green=mat(0x718c5b),white=mat(0xe9e1c9);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),sand);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(100,50,0x9e895f,0xb69e72);grid.position.y=-.065;grid.material.transparent=true;grid.material.opacity=.16;scene.add(grid);
+
+function box(parent,x,y,z,sx,sy,sz,material,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
+function cylinder(parent,x,y,z,rt,rb,h,material,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
+
+// Distant low-poly hills
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=43+Math.random()*7,h=4+Math.random()*8;const m=new THREE.Mesh(new THREE.ConeGeometry(7+Math.random()*5,h,5),i%2?green:sand2);m.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);m.rotation.y=Math.random()*2;m.receiveShadow=true;scene.add(m)}
+// Yard fence
+for(let x=-19;x<=19;x+=1.5){box(scene,x,1.1,-18,.12,2.2,.16,white);if(x<19)box(scene,x+.72,.8,-18,1.35,.12,.12,white)}
+for(let z=-18;z<=18;z+=1.5){box(scene,-19,1.1,z,.16,2.2,.12,white);box(scene,19,1.1,z,.16,2.2,.12,white);if(z<18){box(scene,-19,.8,z+.72,.12,.12,1.35,white);box(scene,19,.8,z+.72,.12,.12,1.35,white)}}
+// Recycler / weigh station
+const station=new THREE.Group();station.position.set(0,0,-13);scene.add(station);
+box(station,0,.75,0,4.8,1.5,2.2,dark);box(station,0,1.55,0,5,.16,2.4,yellow);
+box(station,0,2.3,-.35,3.8,1.4,.18,blue);box(station,0,2.95,-.35,2.1,.25,.22,white);
+for(let x=-1.8;x<=1.8;x+=.6)box(station,x,.08,.8,.12,.16,.12,metal);
+const sign=new THREE.Mesh(new THREE.BoxGeometry(4.6,.8,.16),green);sign.position.set(0,3.5,-1.12);station.add(sign);
+const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#718c5b';ctx.fillRect(0,0,512,128);ctx.fillStyle='#fff4d8';ctx.font='bold 62px system-ui';ctx.textAlign='center';ctx.fillText('WEIGH  •  SELL',256,82);
+const tex=new THREE.CanvasTexture(canvas);const signText=new THREE.Mesh(new THREE.PlaneGeometry(4.5,.78),new THREE.MeshBasicMaterial({map:tex}));signText.position.set(0,3.5,-1.02);station.add(signText);
+
+// Scrap heaps with visible junk pieces
+const piles=[];const pileMaterials=[rust,metal,yellow,blue,green,white];
+function makePile(x,z,index){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const count=8+Math.floor(Math.random()*6);
+ for(let i=0;i<count;i++){
+  const type=Math.floor(Math.random()*4),s=.35+Math.random()*.55;
+  let p;
+  if(type===0){p=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),pileMaterials[(i+index)%pileMaterials.length]);}
+  else if(type===1){p=new THREE.Mesh(new THREE.BoxGeometry(s*1.5,s*.6,s),pileMaterials[(i+2)%pileMaterials.length]);p.rotation.set(Math.random(),Math.random()*2,Math.random());}
+  else if(type===2){p=new THREE.Mesh(new THREE.CylinderGeometry(s*.48,s*.48,s*1.5,8),pileMaterials[(i+3)%pileMaterials.length]);p.rotation.z=Math.random()*1.5;}
+  else {p=new THREE.Mesh(new THREE.TorusGeometry(s*.55,s*.18,6,10),pileMaterials[(i+1)%pileMaterials.length]);p.rotation.set(Math.random()*2,Math.random()*2,Math.random()*2);}
+  p.position.set((Math.random()-.5)*2.1,.25+Math.random()*.75,(Math.random()-.5)*1.8);p.castShadow=true;p.receiveShadow=true;g.add(p);
+ }
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.45,.32,9),sand2);base.position.y=.12;base.scale.set(1,.7,.8);base.receiveShadow=true;g.add(base);
+ g.userData={remaining:1,value:4+Math.floor(Math.random()*5),index};
+ piles.push(g);return g;
+}
+let seed=0;for(let z=-8;z<=10;z+=4.5)for(let x=-13;x<=13;x+=4.3){if(Math.abs(x)<3&&z<0)continue;makePile(x+(Math.random()-.5),z+(Math.random()-.5),seed++)}
+// Some yard props
+for(let i=0;i<9;i++){const x=(Math.random()-.5)*32,z=(Math.random()-.5)*30;if(z<-11)continue;const b=box(scene,x,.38,z,.9,.75,.9,i%2?rust:blue);b.rotation.y=Math.random()*2}
+for(let i=0;i<12;i++){const x=(Math.random()-.5)*34,z=(Math.random()-.5)*32;if(z<-10)continue;cylinder(scene,x,.25,z,.28,.32,.5,green,7)}
+
+// First-person tool, attached to camera
+const tool=new THREE.Group();camera.add(tool);tool.position.set(.55,-.48,-.85);
+const handle=cylinder(tool,0,-.02,0,.055,.07,.8,mat(0x805331),8);handle.rotation.x=-.25;
+const head=box(tool,0,.31,-.03,.48,.12,.18,metal);head.rotation.z=-.12;
+const grip=cylinder(tool,0,-.35,0,.09,.09,.18,dark,8);grip.rotation.x=Math.PI/2;
+scene.add(camera);
+
+const keys={};let locked=false,collecting=false,cash=Number(localStorage.scrapCash||0),bag=0,sold=Number(localStorage.scrapSold||0),capacity=20,toolPower=1,walkSpeed=5,bagPrice=80,toolPrice=120,bootsPrice=100,toastTimer;
+let yaw=0,pitch=0,velocityY=0;const raycaster=new THREE.Raycaster();raycaster.far=5.3;
+const particles=[];const clock=new THREE.Clock();
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1500)}
+function hud(){$('cash').textContent='$'+cash.toLocaleString();$('sold').textContent=sold+' kg';$('bagtext').textContent=bag+' / '+capacity+' kg';$('bagfill').style.width=(bag/capacity*100)+'%';$('bagup').disabled=cash<bagPrice;$('bagprice').textContent='$'+bagPrice;$('toolprice').textContent='$'+toolPrice;$('bootsprice').textContent='$'+bootsPrice}
+function save(){localStorage.scrapCash=cash;localStorage.scrapSold=sold}
+function start(){ $('overlay').style.display='none';renderer.domElement.requestPointerLock?.()}
+$('play').addEventListener('click',start);
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&$('overlay').style.display==='none'){$('hint').textContent='CLICK TO RETURN TO THE YARD';$('hint').onclick=()=>renderer.domElement.requestPointerLock?.();$('hint').style.pointerEvents='auto'}else{$('hint').style.pointerEvents='none';$('hint').innerHTML='WASD MOVE <kbd>SHIFT</kbd> SPRINT · HOLD <kbd>CLICK</kbd> TO COLLECT · <kbd>E</kbd> SELL AT THE SCALE'}});
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.25,Math.min(1.25,pitch));camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')sell();if(e.code==='Escape')collecting=false});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('mousedown',()=>{if(!locked){if($('overlay').style.display==='none')renderer.domElement.requestPointerLock?.();return}collecting=true});
+document.addEventListener('mouseup',()=>collecting=false);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+function sell(){const p=new THREE.Vector3();station.getWorldPosition(p);if(camera.position.distanceTo(p)>6){toast('Get closer to the weigh station');return}if(!bag){toast('Your backpack is empty');return}const earned=bag*5;cash+=earned;sold+=bag;bag=0;save();hud();toast('+'+earned+' CASH  •  LOAD SOLD!')}
+$('bagup').onclick=()=>{if(cash<bagPrice)return;cash-=bagPrice;capacity+=15;bagPrice=Math.round(bagPrice*1.8);hud();save();toast('Backpack upgraded!')};
+$('toolup').onclick=()=>{if(cash<toolPrice)return;cash-=toolPrice;toolPower++;toolPrice=Math.round(toolPrice*1.9);hud();save();toast('Tool upgraded — faster collecting!')};
+$('bootsup').onclick=()=>{if(cash<bootsPrice)return;cash-=bootsPrice;walkSpeed+=1.1;bootsPrice=Math.round(bootsPrice*1.8);hud();save();toast('Work boots upgraded!')};
+
+function spawnBits(pos){for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.07+Math.random()*.06,0),pileMaterials[Math.floor(Math.random()*pileMaterials.length)]);m.position.copy(pos);scene.add(m);particles.push({mesh:m,life:.55,vel:new THREE.Vector3((Math.random()-.5)*2,1+Math.random()*2,(Math.random()-.5)*2)})}}
+let collectCooldown=0;
+function collect(dt){if(!collecting||!locked||bag>=capacity||collectCooldown>0)return;raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(piles.filter(p=>p.visible),true);if(!hits.length)return;let obj=hits[0].object;while(obj.parent&&!piles.includes(obj.parent))obj=obj.parent;if(!piles.includes(obj))return;
+ const pile=obj,amount=Math.min(toolPower,capacity-bag);bag+=amount;const d=pile.userData;d.remaining-=.085*toolPower;
+ spawnBits(hits[0].point);pile.scale.setScalar(Math.max(.08,d.remaining));collectCooldown=.19;
+ if(d.remaining<=0){pile.visible=false;toast('PILE CLEARED  •  KEEP DIGGING')}
+ hud();if(bag>=capacity){collecting=false;toast('BACKPACK FULL — HEAD TO THE SCALE')}
+}
+function updatePlayer(dt){if(!locked)return;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize();const speed=walkSpeed*(keys.ShiftLeft?1.55:1);camera.position.addScaledVector(move,speed*dt);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-17.5,17.5);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-16.5,16.5);camera.position.y=1.7;tool.rotation.z=move.lengthSq()?Math.sin(performance.now()*.012)*.035:0;tool.position.y=-.48+(move.lengthSq()?Math.sin(performance.now()*.014)*.025:0)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);collectCooldown=Math.max(0,collectCooldown-dt);updatePlayer(dt);collect(dt);for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.mesh.position.addScaledVector(p.vel,dt);p.vel.y-=4*dt;p.mesh.scale.setScalar(Math.max(.01,p.life*1.5));if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}renderer.render(scene,camera)}
+hud();animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+// Small touch controls: move forward and collect; keyboard remains available on desktop.
+$('mcollect').addEventListener('touchstart',e=>{e.preventDefault();collecting=true});$('mcollect').addEventListener('touchend',()=>collecting=false);
+$('mleft').addEventListener('touchstart',e=>{e.preventDefault();keys.KeyA=true});$('mleft').addEventListener('touchend',()=>keys.KeyA=false);
+$('mright').addEventListener('touchstart',e=>{e.preventDefault();keys.KeyD=true});$('mright').addEventListener('touchend',()=>keys.KeyD=false);
+</script>
+</body></html>
