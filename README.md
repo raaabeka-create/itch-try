@@ -1,28 +1,31 @@
 # EVERY LAST SCRAP
 
-A browser-first salvage and scrapyard progression game prototype. Built with plain HTML, CSS and Canvas JavaScript: no engine, build step, external libraries or art assets required.
+A first-person 3D scrapyard collection game that runs in the browser. Built as a single HTML file using Three.js from a CDN—no build step or installation required.
 
 ## Play locally
 1. Download or clone this repository.
-2. Open `index.html` in a modern browser.
-3. Move with **WASD** or arrow keys; hold **Shift** to sprint.
-4. Press **E** near scrap to collect it. Click a visible scrap item to move to it and collect it.
-5. Sell your haul with **SELL ALL**. Spend cash on upgrades and unlock the north lot.
+2. Open `index.html` in a modern desktop browser with an internet connection (Three.js is loaded from jsDelivr).
+3. Click **CLOCK IN**.
+4. Use **WASD** to move, mouse to look, and hold the left mouse button to collect scrap piles.
+5. Walk to the **WEIGH • SELL** station and press **E** to sell your backpack.
+6. Spend cash on a bigger backpack, a better tool, and faster work boots.
 
-Progress is saved in browser local storage on the same device/browser.
+Progress is saved in browser local storage on the same device and browser.
 
 ## itch.io upload
-1. Create a new project and choose **HTML**.
-2. Set it to **Play in browser**.
+1. Create a new project on itch.io and set the project kind to **HTML**.
+2. Enable **This file will be played in the browser**.
 3. Upload a ZIP containing `index.html` at the ZIP root (not inside an extra folder).
-4. Suggested viewport: **1280 × 800**. Test the embedded game before publishing.
+4. Set the viewport to approximately **1280 × 800** and test the embedded game before publishing.
 
-## Prototype features
-- Isometric-style 2D Canvas presentation
-- Movement, sprinting and click-to-collect
-- Scrap collection, backpack and selling
-- Backpack, speed and detector upgrades
-- Hidden cache and unlockable north lot
-- Local save using `localStorage`
+## Current build
+- First-person 3D camera with mouse look and WASD movement
+- Stylized low-poly scrapyard, fencing, distant hills and weigh station
+- Scrap heaps made from varied junk meshes
+- Hold-to-collect mechanic; piles visibly shrink and disappear
+- Backpack capacity, cash, selling and three upgrades
+- Collection particles, HUD feedback and local save
+- Responsive HUD and basic touch buttons
 
-This is an early prototype; the north lot expands the same map rather than loading a separate level. Art is procedural and no third-party assets are included.
+## Notes
+This is an original small-scope browser prototype inspired by the broad first-person collection/progression feel of games such as *Every Last Grain*. It does not use that game's code, models, textures or other assets. The scene is procedural and intentionally lightweight. Three.js is loaded from a public CDN, so the first launch requires an internet connection.
